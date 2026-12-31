@@ -11,3 +11,4 @@ android
 *.log
 .DS_Store
 *.tsbuildinfo
+.vitest

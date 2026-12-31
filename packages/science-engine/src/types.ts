@@ -2,9 +2,12 @@ import type {
   AcwrStatus,
   ConfidenceLevel,
   MuscleId,
+  PromotionTarget,
   RadarAxis,
   TierId,
 } from '@forgestride/shared-types';
+
+export type { PromotionTarget };
 
 export interface TraceableResult<T, B = Record<string, unknown>> {
   value: T;
@@ -96,4 +99,10 @@ export interface RadarResult {
   strongestAxis: RadarAxis | null;
   weakestAxis: RadarAxis | null;
   statusMessageZh: string;
+}
+
+export interface HexagonInsightsSummary {
+  radar: RadarResult;
+  imbalanceDiagnosisZh: string;
+  promotionTargets: PromotionTarget[];
 }

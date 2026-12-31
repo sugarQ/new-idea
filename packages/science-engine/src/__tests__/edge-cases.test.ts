@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { ExerciseDefinition } from '@forgestride/shared-types';
 import seedData from '../../../shared-types/data/exercises.seed.json' with { type: 'json' };
 import {
+  classifyAcwrStatus,
+  computeCardioIntensityFactor,
   computeCardioMuscleFatigue,
   computeCardioSessionLoad,
   computeEffectiveWeight,
@@ -9,15 +11,19 @@ import {
   computeEwmaSeries,
   computeHexagonRadar,
   computeMuscleRecoverySnapshot,
+  computeRpeAdjustedE1RM,
   computeRpeMultiplier,
+  computeStrengthSessionLoad,
   computeVDOT,
   decodePolyline,
   detectStrengthPRs,
   encodePolyline,
   evaluateInterferenceRules,
   getHeatmapBand,
+  interpolateLinear,
   isEligibleForEfPR,
   MUSCLE_METADATA,
+  RPE_MULTIPLIER_ANCHORS,
   simplifyTrackDouglasPeucker,
   stepEwmaLoad,
 } from '../index';
@@ -270,3 +276,95 @@ describe('radar edge cases and polyline encoding', () => {
     expect(decoded[2]?.lon).toBeCloseTo(line[3]!.lon, 5);
   });
 });
+
+describe('Tier 5 direct-caller NaN/Infinity/negative guards', () => {
+  it('sanitizes strength helpers against NaN, Infinity, and negative durationMin', () => {
+    expect(interpolateLinear(Number.NaN, RPE_MULTIPLIER_ANCHORS)).toBe(0.45);
+    expect(computeRpeMultiplier('working', Number.NaN)).toBe(1.0);
+    expect(computeRpeMultiplier('working', Number.POSITIVE_INFINITY)).toBe(1.0);
+    expect(computeRpeAdjustedE1RM(100, 6, Number.NaN, 'working')).toBeNull();
+    expect(computeRpeAdjustedE1RM(100, Number.NaN, 8, 'working')).toBeNull();
+    expect(computeEpleyE1RM(Number.NaN, 5, 'working').value).toBeNull();
+
+    const negDurLoad = computeStrengthSessionLoad(-30, [], 8);
+    expect(negDurLoad.value).toBe(0);
+    expect(negDurLoad.breakdown.durationMin).toBe(0);
+
+    const nanLoad = computeStrengthSessionLoad(Number.NaN, [], Number.NaN);
+    expect(Number.isFinite(nanLoad.value)).toBe(true);
+    expect(nanLoad.value).toBe(0);
+  });
+
+  it('sanitizes cardio helpers against NaN/negative HR, zones, and durationMin', () => {
+    const profile = { sex: 'male' as const, hrRest: 58, hrMax: 192 };
+    expect(computeCardioIntensityFactor(Number.NaN)).toBeCloseTo(1.12, 4);
+    expect(computeCardioIntensityFactor(undefined, Number.NaN)).toBeCloseTo(1.12, 4);
+
+    const badAvgHrFallback = computeCardioSessionLoad(
+      { durationMin: 30, avgHr: Number.NaN, distanceM: 5000 },
+      profile
+    );
+    expect(badAvgHrFallback.breakdown.method).toBe('rtss_lite');
+    expect(badAvgHrFallback.value).toBeGreaterThan(0);
+
+    const badSamplesFallback = computeCardioSessionLoad(
+      {
+        durationMin: 30,
+        hrSamples: [{ hr: 150, durationSec: -120 }],
+        rpe: 6,
+      },
+      profile
+    );
+    expect(badSamplesFallback.breakdown.method).toBe('srpe_cardio');
+    expect(badSamplesFallback.value).toBeCloseTo(30 * 6 * 0.16, 2);
+
+    const negZones = computeCardioSessionLoad(
+      {
+        durationMin: 20,
+        hrZonesSec: { z1: -600, z2: 600, z3: Number.NaN, z4: 0, z5: 0 },
+      },
+      profile
+    );
+    expect(negZones.breakdown.method).toBe('edwards_zones');
+    expect(negZones.value).toBeCloseTo(20 * 0.42, 2);
+
+    const negDur = computeCardioSessionLoad({ durationMin: -20, rpe: 8 }, profile);
+    expect(negDur.value).toBe(0);
+  });
+
+  it('sanitizes hybrid-load ACWR/EWMA/interference and computeVDOT against invalid inputs', () => {
+    expect(classifyAcwrStatus(Number.NaN, 30)).toBe('calibrating');
+    expect(classifyAcwrStatus(Number.POSITIVE_INFINITY, 30)).toBe('calibrating');
+    expect(classifyAcwrStatus(-0.5, 30)).toBe('calibrating');
+
+    const badEwma = stepEwmaLoad({
+      prevAtl: Number.NaN,
+      prevCtl: Number.NEGATIVE_INFINITY,
+      dailyTotalLoadAu: Number.NaN,
+      daysSinceFirstWorkout: 30,
+    });
+    expect(Number.isFinite(badEwma.atl)).toBe(true);
+    expect(Number.isFinite(badEwma.ctl)).toBe(true);
+    expect(badEwma.atl).toBe(0);
+    expect(badEwma.ctl).toBe(0);
+
+    const futureWarnings = evaluateInterferenceRules({
+      acwrStatus: 'optimal',
+      rawAcwr: 1.1,
+      last3DaysTotalLoadAu: 150,
+      recentHeavyLowerSession: { hoursAgo: -5, maxQuadOrHamInitialFatigue: 80 },
+      highIntensityRun: { hrr: 0.85 },
+      recentHeavyRunBeforeLegs: {
+        hoursAgo: -2,
+        baseRunImpact: 180,
+        upcomingPrimaryLegSession: true,
+      },
+    });
+    expect(futureWarnings).toEqual([]);
+
+    expect(computeVDOT(Number.NaN, 20)).toBeNull();
+    expect(computeVDOT(5000, Number.POSITIVE_INFINITY)).toBeNull();
+    expect(computeVDOT(3000, 10_000)).toBeNull();
+  });
+});
+

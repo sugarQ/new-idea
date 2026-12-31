@@ -4,63 +4,116 @@ export interface GeoPoint {
 }
 
 const EARTH_RADIUS_M = 6371000;
+const DEG_TO_RAD = Math.PI / 180;
 
-function toMeters(point: GeoPoint, refLatRad: number): { x: number; y: number } {
-  const latRad = (point.lat * Math.PI) / 180;
-  const lonRad = (point.lon * Math.PI) / 180;
-  return {
-    x: EARTH_RADIUS_M * lonRad * Math.cos(refLatRad),
-    y: EARTH_RADIUS_M * latRad,
-  };
+export function isValidGeoPoint(point: GeoPoint): boolean {
+  return (
+    Number.isFinite(point.lat) &&
+    Number.isFinite(point.lon) &&
+    point.lat >= -90 &&
+    point.lat <= 90 &&
+    point.lon >= -180 &&
+    point.lon <= 180
+  );
 }
 
-function perpendicularDistanceMeters(
-  point: GeoPoint,
-  start: GeoPoint,
-  end: GeoPoint
-): number {
-  const refLatRad = (((start.lat + end.lat) / 2) * Math.PI) / 180;
-  const p = toMeters(point, refLatRad);
-  const a = toMeters(start, refLatRad);
-  const b = toMeters(end, refLatRad);
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const lenSq = dx * dx + dy * dy;
-  if (lenSq === 0) {
-    return Math.hypot(p.x - a.x, p.y - a.y);
+function wrapDeltaLonDeg(lonDeg: number, refLonDeg: number): number {
+  return ((((lonDeg - refLonDeg) % 360) + 540) % 360) - 180;
+}
+
+/** Great-circle Haversine distance in meters (safe at antipodes and antimeridian). */
+export function haversineDistanceMeters(a: GeoPoint, b: GeoPoint): number {
+  if (!isValidGeoPoint(a) || !isValidGeoPoint(b)) {
+    return 0;
   }
-  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq));
-  const projX = a.x + t * dx;
-  const projY = a.y + t * dy;
-  return Math.hypot(p.x - projX, p.y - projY);
+  const dLat = (b.lat - a.lat) * DEG_TO_RAD;
+  const dLon = wrapDeltaLonDeg(b.lon, a.lon) * DEG_TO_RAD;
+  const lat1 = a.lat * DEG_TO_RAD;
+  const lat2 = b.lat * DEG_TO_RAD;
+  const sinDLat = Math.sin(dLat / 2);
+  const sinDLon = Math.sin(dLon / 2);
+  const hRaw = sinDLat * sinDLat + Math.cos(lat1) * Math.cos(lat2) * sinDLon * sinDLon;
+  const h = Math.max(0, Math.min(1, hRaw));
+  return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(h));
 }
 
-function douglasPeucker(
+function douglasPeuckerIterative(
   points: ReadonlyArray<GeoPoint>,
   epsilonMeters: number
 ): GeoPoint[] {
-  if (points.length <= 2) return [...points];
+  const n = points.length;
+  if (n <= 2) return [...points];
 
-  let maxDist = 0;
-  let splitIdx = 0;
-  const first = points[0]!;
-  const last = points[points.length - 1]!;
+  const keep = new Uint8Array(n);
+  keep[0] = 1;
+  keep[n - 1] = 1;
 
-  for (let i = 1; i < points.length - 1; i++) {
-    const dist = perpendicularDistanceMeters(points[i]!, first, last);
-    if (dist > maxDist) {
-      maxDist = dist;
-      splitIdx = i;
+  const stack: Array<[number, number]> = [[0, n - 1]];
+  while (stack.length > 0) {
+    const pair = stack.pop()!;
+    const startIdx = pair[0];
+    const endIdx = pair[1];
+    if (endIdx - startIdx <= 1) continue;
+
+    const first = points[startIdx]!;
+    const last = points[endIdx]!;
+    const refLatRad = ((first.lat + last.lat) / 2) * DEG_TO_RAD;
+    const cosRefLat = Math.cos(refLatRad);
+    const refLonDeg = first.lon;
+
+    const ax = 0;
+    const ay = EARTH_RADIUS_M * first.lat * DEG_TO_RAD;
+    const bx = EARTH_RADIUS_M * wrapDeltaLonDeg(last.lon, refLonDeg) * DEG_TO_RAD * cosRefLat;
+    const by = EARTH_RADIUS_M * last.lat * DEG_TO_RAD;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const lenSq = dx * dx + dy * dy;
+
+    const midIdx = (startIdx + endIdx) >> 1;
+    let maxDistSq = -1;
+    let splitIdx = startIdx;
+
+    for (let i = startIdx + 1; i < endIdx; i++) {
+      const pt = points[i]!;
+      const px = EARTH_RADIUS_M * wrapDeltaLonDeg(pt.lon, refLonDeg) * DEG_TO_RAD * cosRefLat;
+      const py = EARTH_RADIUS_M * pt.lat * DEG_TO_RAD;
+      let distSq: number;
+      if (lenSq === 0) {
+        const vx = px - ax;
+        const vy = py - ay;
+        distSq = vx * vx + vy * vy;
+      } else {
+        const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
+        const vx = px - (ax + t * dx);
+        const vy = py - (ay + t * dy);
+        distSq = vx * vx + vy * vy;
+      }
+      if (
+        distSq > maxDistSq + 1e-6 ||
+        (Math.abs(distSq - maxDistSq) <= 1e-6 &&
+          Math.abs(i - midIdx) < Math.abs(splitIdx - midIdx))
+      ) {
+        maxDistSq = distSq;
+        splitIdx = i;
+      }
+    }
+
+    if (
+      maxDistSq > epsilonMeters * epsilonMeters &&
+      splitIdx > startIdx &&
+      splitIdx < endIdx
+    ) {
+      keep[splitIdx] = 1;
+      stack.push([splitIdx, endIdx]);
+      stack.push([startIdx, splitIdx]);
     }
   }
 
-  if (maxDist > epsilonMeters) {
-    const left = douglasPeucker(points.slice(0, splitIdx + 1), epsilonMeters);
-    const right = douglasPeucker(points.slice(splitIdx), epsilonMeters);
-    return [...left.slice(0, -1), ...right];
+  const out: GeoPoint[] = [];
+  for (let i = 0; i < n; i++) {
+    if (keep[i] === 1) out.push(points[i]!);
   }
-
-  return [first, last];
+  return out;
 }
 
 export function simplifyTrackDouglasPeucker(
@@ -68,14 +121,26 @@ export function simplifyTrackDouglasPeucker(
   epsilonMeters = 8,
   maxPoints = 300
 ): GeoPoint[] {
-  if (points.length <= 2) return [...points];
-  let result = douglasPeucker(points, epsilonMeters);
+  const valid = points.filter(isValidGeoPoint);
+  if (valid.length === 0) return [];
+  if (Number.isNaN(maxPoints) || maxPoints === Number.NEGATIVE_INFINITY) {
+    return [];
+  }
+  const isUnbounded = maxPoints === Number.POSITIVE_INFINITY;
+  const cap = isUnbounded ? Number.POSITIVE_INFINITY : Math.floor(maxPoints);
+  if (cap <= 0) return [];
+  if (cap === 1) return [valid[0]!];
+  if (valid.length <= 2) return valid;
+
+  const safeEpsilon =
+    Number.isFinite(epsilonMeters) && epsilonMeters >= 0 ? epsilonMeters : 8;
+  let result = douglasPeuckerIterative(valid, safeEpsilon);
 
   // Uniformly downsample if still over maxPoints (keeps start & end)
-  if (result.length > maxPoints && maxPoints >= 2) {
+  if (!isUnbounded && result.length > cap && cap >= 2) {
     const sampled: GeoPoint[] = [result[0]!];
-    const step = (result.length - 1) / (maxPoints - 1);
-    for (let i = 1; i < maxPoints - 1; i++) {
+    const step = (result.length - 1) / (cap - 1);
+    for (let i = 1; i < cap - 1; i++) {
       const idx = Math.round(i * step);
       sampled.push(result[idx]!);
     }
@@ -97,13 +162,14 @@ function encodeSignedValue(value: number): string {
   return out;
 }
 
-/** Standard Google Encoded Polyline (precision 1e-5). */
+/** Standard Google Encoded Polyline (precision 1e-5). Skips invalid/out-of-range coordinates. */
 export function encodePolyline(points: ReadonlyArray<GeoPoint>): string {
   let prevLat = 0;
   let prevLon = 0;
   let encoded = '';
 
   for (const pt of points) {
+    if (!isValidGeoPoint(pt)) continue;
     const lat = Math.round(pt.lat * 1e5);
     const lon = Math.round(pt.lon * 1e5);
     encoded += encodeSignedValue(lat - prevLat);
@@ -115,6 +181,33 @@ export function encodePolyline(points: ReadonlyArray<GeoPoint>): string {
   return encoded;
 }
 
+function readSignedVarint(
+  encoded: string,
+  startIndex: number
+): { value: number; nextIndex: number } | null {
+  let index = startIndex;
+  let shift = 0;
+  let result = 0;
+  let complete = false;
+
+  while (index < encoded.length) {
+    if (shift > 25) return null;
+    const byte = encoded.charCodeAt(index++) - 63;
+    if (byte < 0 || byte > 63) return null;
+    if (shift > 0 && byte === 0x00) return null;
+    result |= (byte & 0x1f) << shift;
+    shift += 5;
+    if (byte < 0x20) {
+      complete = true;
+      break;
+    }
+  }
+
+  if (!complete) return null;
+  const value = (result & 1) !== 0 ? ~(result >>> 1) : result >>> 1;
+  return { value, nextIndex: index };
+}
+
 export function decodePolyline(encoded: string): GeoPoint[] {
   const points: GeoPoint[] = [];
   let index = 0;
@@ -122,28 +215,18 @@ export function decodePolyline(encoded: string): GeoPoint[] {
   let lon = 0;
 
   while (index < encoded.length) {
-    let shift = 0;
-    let result = 0;
-    let byte = 0;
-    do {
-      byte = encoded.charCodeAt(index++) - 63;
-      result |= (byte & 0x1f) << shift;
-      shift += 5;
-    } while (byte >= 0x20 && index < encoded.length);
-    const dLat = (result & 1) !== 0 ? ~(result >> 1) : result >> 1;
-    lat += dLat;
+    const dLatRes = readSignedVarint(encoded, index);
+    if (dLatRes === null || dLatRes.nextIndex >= encoded.length) break;
+    lat += dLatRes.value;
 
-    shift = 0;
-    result = 0;
-    do {
-      byte = encoded.charCodeAt(index++) - 63;
-      result |= (byte & 0x1f) << shift;
-      shift += 5;
-    } while (byte >= 0x20 && index < encoded.length);
-    const dLon = (result & 1) !== 0 ? ~(result >> 1) : result >> 1;
-    lon += dLon;
+    const dLonRes = readSignedVarint(encoded, dLatRes.nextIndex);
+    if (dLonRes === null) break;
+    lon += dLonRes.value;
 
-    points.push({ lat: lat / 1e5, lon: lon / 1e5 });
+    const pt: GeoPoint = { lat: lat / 1e5, lon: lon / 1e5 };
+    if (!isValidGeoPoint(pt)) break;
+    points.push(pt);
+    index = dLonRes.nextIndex;
   }
 
   return points;

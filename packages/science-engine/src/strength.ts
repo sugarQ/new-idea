@@ -26,6 +26,7 @@ export function interpolateLinear(
   const first = anchors[0];
   const last = anchors[anchors.length - 1];
   if (!first || !last) return 0;
+  if (!Number.isFinite(value)) return value === Number.POSITIVE_INFINITY ? last[1] : first[1];
   if (value <= first[0]) return first[1];
   if (value >= last[0]) return last[1];
 
@@ -75,7 +76,13 @@ export function computeEpleyE1RM(
   setType: SetType;
   eligible: boolean;
 }> {
-  const eligible = setType === 'working' && reps >= 1 && reps <= 15 && weightEffectiveKg >= 0;
+  const eligible =
+    setType === 'working' &&
+    Number.isFinite(weightEffectiveKg) &&
+    weightEffectiveKg >= 0 &&
+    Number.isFinite(reps) &&
+    reps >= 1 &&
+    reps <= 15;
   if (!eligible) {
     return {
       value: null,
@@ -102,7 +109,17 @@ export function computeRpeAdjustedE1RM(
   rpe: number,
   setType: SetType
 ): number | null {
-  if (setType !== 'working' || reps < 1 || reps > 15 || rpe < 6 || rpe > 10) {
+  if (
+    setType !== 'working' ||
+    !Number.isFinite(weightEffectiveKg) ||
+    weightEffectiveKg < 0 ||
+    !Number.isFinite(reps) ||
+    reps < 1 ||
+    reps > 15 ||
+    !Number.isFinite(rpe) ||
+    rpe < 6 ||
+    rpe > 10
+  ) {
     return null;
   }
   const effectiveReps = Math.min(15, reps + (10 - rpe));
@@ -126,7 +143,10 @@ export function computeRpeMultiplier(setType: SetType, rpe?: number): number {
   if (setType === 'warmup') {
     return 0;
   }
-  const effectiveRpe = rpe ?? getDefaultRpeForSetType(setType);
+  const effectiveRpe =
+    typeof rpe === 'number' && Number.isFinite(rpe)
+      ? rpe
+      : getDefaultRpeForSetType(setType);
   return interpolateLinear(effectiveRpe, RPE_MULTIPLIER_ANCHORS);
 }
 
@@ -200,14 +220,15 @@ export function computeStrengthSessionLoad(
   volumeComponent: number;
   usedDefaultRpe: boolean;
 }> {
+  const safeDurationMin = Number.isFinite(durationMin) ? Math.max(0, durationMin) : 0;
   const activeSets = sets.filter((s) => s.isCompleted && s.setType !== 'warmup');
   let totalEffectiveSets = 0;
   const rpesWithValues: number[] = [];
 
   for (const set of activeSets) {
     totalEffectiveSets += computeRpeMultiplier(set.setType, set.rpe);
-    if (typeof set.rpe === 'number') {
-      rpesWithValues.push(set.rpe);
+    if (typeof set.rpe === 'number' && Number.isFinite(set.rpe)) {
+      rpesWithValues.push(Math.max(0, Math.min(10, set.rpe)));
     }
   }
 
@@ -216,11 +237,15 @@ export function computeStrengthSessionLoad(
       ? rpesWithValues.reduce((sum, v) => sum + v, 0) / rpesWithValues.length
       : undefined;
 
-  const effectiveSessionRpe = sessionRpe ?? avgSetRpe ?? 8.0;
-  const usedDefaultRpe = sessionRpe === undefined && avgSetRpe === undefined;
-  const durationComponent = durationMin * effectiveSessionRpe * 0.1;
+  const safeSessionRpe =
+    typeof sessionRpe === 'number' && Number.isFinite(sessionRpe)
+      ? Math.max(0, Math.min(10, sessionRpe))
+      : undefined;
+  const effectiveSessionRpe = safeSessionRpe ?? avgSetRpe ?? 8.0;
+  const usedDefaultRpe = safeSessionRpe === undefined && avgSetRpe === undefined;
+  const durationComponent = safeDurationMin * effectiveSessionRpe * 0.1;
   const volumeComponent = totalEffectiveSets * 3.2;
-  const value = Math.min(200, durationComponent + volumeComponent);
+  const value = Math.min(200, Math.max(0, durationComponent + volumeComponent));
 
   return {
     value,
@@ -228,7 +253,7 @@ export function computeStrengthSessionLoad(
     formulaText: 'L_str = min(200, durationMin × sessionRPE × 0.10 + S_total × 3.2)',
     confidence: usedDefaultRpe ? 'medium' : 'high',
     breakdown: {
-      durationMin,
+      durationMin: safeDurationMin,
       effectiveSessionRpe,
       totalEffectiveSets,
       durationComponent,
@@ -273,7 +298,18 @@ export function detectStrengthPRs(
       bodyweightKg,
       exercise.bodyweightFactor
     );
+    if (
+      !Number.isFinite(wEff) ||
+      wEff <= 0 ||
+      !Number.isFinite(set.reps) ||
+      set.reps < 1
+    ) {
+      continue;
+    }
+
     const vol = computeSetVolume(wEff, set.reps);
+    if (!Number.isFinite(vol) || vol <= 0) continue;
+
     const stat = sessionStats.get(set.exerciseId) ?? {
       bestE1rm: null,
       bestWeight: null,
@@ -287,7 +323,12 @@ export function detectStrengthPRs(
         stat.bestWeight = wEff;
       }
       const e1rm = computeEpleyE1RM(wEff, set.reps, set.setType).value;
-      if (e1rm !== null && (stat.bestE1rm === null || e1rm > stat.bestE1rm)) {
+      if (
+        e1rm !== null &&
+        Number.isFinite(e1rm) &&
+        e1rm > 0 &&
+        (stat.bestE1rm === null || e1rm > stat.bestE1rm)
+      ) {
         stat.bestE1rm = e1rm;
       }
     }
@@ -295,40 +336,64 @@ export function detectStrengthPRs(
     sessionStats.set(set.exerciseId, stat);
   }
 
+  const normalizePriorBest = (
+    raw: number | null | undefined
+  ): { floor: number; prev: number | null } => {
+    if (
+      raw === undefined ||
+      raw === null ||
+      typeof raw !== 'number' ||
+      !Number.isFinite(raw) ||
+      raw < 0
+    ) {
+      return { floor: 0, prev: null };
+    }
+    return { floor: raw, prev: raw };
+  };
+
   const prs: DetectedStrengthPR[] = [];
   for (const [exerciseId, stat] of sessionStats.entries()) {
     const prior = priorBests[exerciseId];
+    const e1rmPrior = normalizePriorBest(prior?.e1rmKg);
+    const maxWeightPrior = normalizePriorBest(prior?.maxWeightKg);
+    const volumePrior = normalizePriorBest(prior?.sessionVolumeKg);
+
     if (
       stat.bestE1rm !== null &&
-      stat.bestE1rm > (prior?.e1rmKg ?? 0) + PR_E1RM_TOLERANCE_KG
+      Number.isFinite(stat.bestE1rm) &&
+      stat.bestE1rm > 0 &&
+      stat.bestE1rm > e1rmPrior.floor + PR_E1RM_TOLERANCE_KG
     ) {
       prs.push({
         exerciseId,
         recordType: 'e1rm',
         value: stat.bestE1rm,
-        previousValue: prior?.e1rmKg ?? null,
+        previousValue: e1rmPrior.prev,
       });
     }
     if (
       stat.bestWeight !== null &&
-      stat.bestWeight > (prior?.maxWeightKg ?? 0) + PR_E1RM_TOLERANCE_KG
+      Number.isFinite(stat.bestWeight) &&
+      stat.bestWeight > 0 &&
+      stat.bestWeight > maxWeightPrior.floor + PR_E1RM_TOLERANCE_KG
     ) {
       prs.push({
         exerciseId,
         recordType: 'max_weight',
         value: stat.bestWeight,
-        previousValue: prior?.maxWeightKg ?? null,
+        previousValue: maxWeightPrior.prev,
       });
     }
     if (
+      Number.isFinite(stat.totalVolume) &&
       stat.totalVolume > 0 &&
-      stat.totalVolume > (prior?.sessionVolumeKg ?? 0) + PR_E1RM_TOLERANCE_KG
+      stat.totalVolume > volumePrior.floor + PR_E1RM_TOLERANCE_KG
     ) {
       prs.push({
         exerciseId,
         recordType: 'session_volume',
         value: stat.totalVolume,
-        previousValue: prior?.sessionVolumeKg ?? null,
+        previousValue: volumePrior.prev,
       });
     }
   }

@@ -1,0 +1,51 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	request_body {
+		max_size 2MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10mb
+			roll_keep 5
+			roll_keep_for 336h
+		}
+		format json
+	}
+
+	# Single directly-Internet-facing trusted edge proxy:
+	# Overwrite both X-Real-IP and X-Forwarded-For with the true TCP peer IP so client-forged
+	# headers cannot spoof rate-limit keys in apps/api/src/middlewares/rate-limit.ts.
+	# Note: Do NOT add `header_up -X-Real-IP` here — Caddy 2 applies `delete` after `set`,
+	# which would erase X-Real-Ip completely. `header_up X-Real-IP {remote_host}` natively
+	# replaces duplicate and mixed-case client-supplied headers.
+	# If an upstream SLB/CDN (e.g., Aliyun ALB / Cloudflare) is added in front of Caddy later,
+	# remove the X-Forwarded-For overwrite below and configure Caddy's global `trusted_proxies`
+	# option to match the SLB/CDN CIDR ranges so Caddy preserves and appends client hops safely.
+	reverse_proxy api:3000 {
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+		health_uri /health
+		health_interval 15s
+		health_timeout 5s
+		transport http {
+			dial_timeout 5s
+			read_timeout 30s
+			write_timeout 30s
+		}
+	}
+}

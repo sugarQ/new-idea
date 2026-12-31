@@ -4,7 +4,9 @@
   "packageManager": "pnpm@12.21.0",
   "scripts": {
     "typecheck": "pnpm -r --if-present run typecheck",
+    "typecheck:e2e": "tsc --noEmit -p tests/e2e/tsconfig.json",
     "test": "pnpm -r --if-present run test",
+    "test:e2e": "vitest run --config tests/e2e/vitest.config.ts",
     "build": "pnpm -r --if-present run build",
     "lint": "pnpm -r --if-present run lint",
     "mobile:start": "pnpm --filter @forgestride/mobile start",

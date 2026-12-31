@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "paths": {
+      "@forgestride/shared-types/exercises.seed.json": [
+        "../../packages/shared-types/data/exercises.seed.json"
+      ],
+      "@forgestride/shared-types": [
+        "../../packages/shared-types/src/index.ts"
+      ],
+      "@forgestride/science-engine": [
+        "../../packages/science-engine/src/index.ts"
+      ]
+    }
+  },
+  "include": ["**/*.ts", "**/*.d.ts"]
+}

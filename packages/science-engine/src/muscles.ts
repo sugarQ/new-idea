@@ -282,7 +282,7 @@ export function getHeatmapBand(recoveryPct: number): HeatmapBand {
       labelZh: '已完全恢复',
       labelEn: 'Ready',
       colorDark: '#38BDF8',
-      colorLight: '#0284C7',
+      colorLight: '#03629A',
       adviceZh: '肌群充沛，可安排高强度主项或冲击训练',
     };
   }
@@ -292,7 +292,7 @@ export function getHeatmapBand(recoveryPct: number): HeatmapBand {
       labelZh: '状态良好',
       labelEn: 'Good',
       colorDark: '#A3E635',
-      colorLight: '#5A8F00',
+      colorLight: '#3C6200',
       adviceZh: '适合正常容量训练，注意热身激活',
     };
   }
@@ -302,7 +302,7 @@ export function getHeatmapBand(recoveryPct: number): HeatmapBand {
       labelZh: '轻中度疲劳',
       labelEn: 'Fatigued',
       colorDark: '#F59E0B',
-      colorLight: '#D97706',
+      colorLight: '#8A4B00',
       adviceZh: '建议减量或仅作为协同肌群带过',
     };
   }
@@ -310,8 +310,8 @@ export function getHeatmapBand(recoveryPct: number): HeatmapBand {
     id: 'depleted',
     labelZh: '高度疲劳',
     labelEn: 'Depleted',
-    colorDark: '#FF4D4F',
-    colorLight: '#DC2626',
+    colorDark: '#FF6B6D',
+    colorLight: '#B91C1C',
     adviceZh: '建议避开大重量/高冲击，改练未疲劳肌群或 Z1–Z2 恢复',
   };
 }

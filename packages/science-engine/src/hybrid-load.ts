@@ -21,7 +21,12 @@ export function classifyAcwrStatus(
   rawAcwr: number,
   daysSinceFirstWorkout: number
 ): AcwrStatus {
-  if (daysSinceFirstWorkout < ACWR_COLD_START_DAYS) {
+  if (
+    !Number.isFinite(daysSinceFirstWorkout) ||
+    daysSinceFirstWorkout < ACWR_COLD_START_DAYS ||
+    !Number.isFinite(rawAcwr) ||
+    rawAcwr < 0
+  ) {
     return 'calibrating';
   }
   if (rawAcwr < 0.8) return 'undertraining';
@@ -31,14 +36,22 @@ export function classifyAcwrStatus(
 }
 
 export function stepEwmaLoad(input: EwmaStepInput): EwmaStepResult {
+  const prevAtl = Number.isFinite(input.prevAtl) ? Math.max(0, input.prevAtl) : 0;
+  const prevCtl = Number.isFinite(input.prevCtl) ? Math.max(0, input.prevCtl) : 0;
+  const dailyTotalLoadAu = Number.isFinite(input.dailyTotalLoadAu)
+    ? Math.max(0, input.dailyTotalLoadAu)
+    : 0;
+  const daysSinceFirstWorkout = Number.isFinite(input.daysSinceFirstWorkout)
+    ? Math.max(0, input.daysSinceFirstWorkout)
+    : 0;
   const atl =
-    input.prevAtl * (1 - EWMA_LAMBDA_ACUTE) +
-    input.dailyTotalLoadAu * EWMA_LAMBDA_ACUTE;
+    prevAtl * (1 - EWMA_LAMBDA_ACUTE) +
+    dailyTotalLoadAu * EWMA_LAMBDA_ACUTE;
   const ctl =
-    input.prevCtl * (1 - EWMA_LAMBDA_CHRONIC) +
-    input.dailyTotalLoadAu * EWMA_LAMBDA_CHRONIC;
+    prevCtl * (1 - EWMA_LAMBDA_CHRONIC) +
+    dailyTotalLoadAu * EWMA_LAMBDA_CHRONIC;
   const rawAcwr = atl / Math.max(ctl, ACWR_CTL_FLOOR);
-  const status = classifyAcwrStatus(rawAcwr, input.daysSinceFirstWorkout);
+  const status = classifyAcwrStatus(rawAcwr, daysSinceFirstWorkout);
 
   return {
     atl,
@@ -46,7 +59,7 @@ export function stepEwmaLoad(input: EwmaStepInput): EwmaStepResult {
     rawAcwr,
     acwrDisplay: status === 'calibrating' ? null : rawAcwr,
     status,
-    daysSinceFirstWorkout: input.daysSinceFirstWorkout,
+    daysSinceFirstWorkout,
   };
 }
 
@@ -133,7 +146,14 @@ export function evaluateInterferenceRules(
     const { hoursAgo, maxQuadOrHamInitialFatigue } = ctx.recentHeavyLowerSession;
     const { hrr = 0, distanceKm = 0, intensityFactor = 0 } = ctx.highIntensityRun;
     const isHardRun = hrr >= 0.77 || (distanceKm >= 8 && intensityFactor >= 1.2);
-    if (hoursAgo <= 24 && maxQuadOrHamInitialFatigue >= 60 && isHardRun) {
+    if (
+      Number.isFinite(hoursAgo) &&
+      hoursAgo >= 0 &&
+      hoursAgo <= 24 &&
+      Number.isFinite(maxQuadOrHamInitialFatigue) &&
+      maxQuadOrHamInitialFatigue >= 60 &&
+      isHardRun
+    ) {
       warnings.push({
         ruleId: 'INT_01_LEG_HI_RUN',
         severity: 'danger',
@@ -154,7 +174,9 @@ export function evaluateInterferenceRules(
   // INT_02_OVERREACH
   if (
     ctx.acwrStatus !== 'calibrating' &&
+    Number.isFinite(ctx.rawAcwr) &&
     ctx.rawAcwr > 1.5 &&
+    Number.isFinite(ctx.last3DaysTotalLoadAu) &&
     ctx.last3DaysTotalLoadAu >= 220
   ) {
     warnings.push({
@@ -172,7 +194,10 @@ export function evaluateInterferenceRules(
   // INT_03_HI_RUN_BEFORE_LEG
   if (
     ctx.recentHeavyRunBeforeLegs &&
+    Number.isFinite(ctx.recentHeavyRunBeforeLegs.hoursAgo) &&
+    ctx.recentHeavyRunBeforeLegs.hoursAgo >= 0 &&
     ctx.recentHeavyRunBeforeLegs.hoursAgo <= 18 &&
+    Number.isFinite(ctx.recentHeavyRunBeforeLegs.baseRunImpact) &&
     ctx.recentHeavyRunBeforeLegs.baseRunImpact >= 140 &&
     ctx.recentHeavyRunBeforeLegs.upcomingPrimaryLegSession
   ) {
@@ -191,7 +216,9 @@ export function evaluateInterferenceRules(
   // INT_04_CARDIO_CROWDING
   if (
     typeof ctx.last14DaysCardioRatio === 'number' &&
+    Number.isFinite(ctx.last14DaysCardioRatio) &&
     typeof ctx.maxMainLiftE1rmDropPct4w === 'number' &&
+    Number.isFinite(ctx.maxMainLiftE1rmDropPct4w) &&
     ctx.last14DaysCardioRatio > 0.75 &&
     ctx.maxMainLiftE1rmDropPct4w >= 3
   ) {
