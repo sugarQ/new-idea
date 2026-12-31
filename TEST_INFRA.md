@@ -1,7 +1,7 @@
 # ForgeStride（铁步）V1.0 — E2E Testing Infrastructure (`TEST_INFRA.md`)
 
 > **Track**: E2E Testing Track (Opaque-Box, Requirement-Driven, Progressive Testability)  
-> **Status**: **M8 Live Verification Complete — `192/192` E2E PASS** (real `@forgestride/api` + PostgreSQL 16; `364/364` workspace unit/integration tests PASS post-Tier-5 fixes).  
+> **Status**: **M8 Live Verification Complete — `192/192` E2E PASS** (real `@forgestride/api` + PostgreSQL 16; `365/365` workspace unit/integration tests PASS post-JWT-canonical fix).  
 > **Authoritative Specs**: `.agents/teamwork/ORIGINAL_REQUEST.md`, `PROJECT.md`, `docs/PRD.md`, `docs/SCIENCE_ALGORITHMS.md`, `docs/ARCHITECTURE_AND_SCHEMA.md`, `docs/ROADMAP_V1.md`.  
 > **Scope Boundary**: Tests target **public entry points only** (HTTP REST `/v1/*` + `/health`, `@forgestride/shared-types`, `@forgestride/shared-types/exercises.seed.json`, `@forgestride/science-engine`, `pnpm --filter @forgestride/mobile exec expo config --type public --json`, and real files on disk). Zero private/internal module imports, zero local facade mocks, zero `.skip` / `.todo` / tautologies.
 
@@ -209,7 +209,7 @@ tests/e2e/
 | 10 | **Undocumented `cardio.ts` defaults** | `rpe=6.5` default, missing distance (`durationMin/6` run, `/12` hike), `hyrox`/`other` `90*γ`, HRR cutoffs `<0.70/<0.77/<0.89/>=0.89`. | Ratified in `PROJECT.md §3 #4` |
 | 11 | **RPE input range (`F-22`)** | `ARCHITECTURE_AND_SCHEMA.md:209` says `6.0–10.0`; `shared-types` & `PROJECT.md §3 #7` accept `1.0–10.0` (UI dial `6.0–10.0`). | `packages/shared-types/src/workouts.ts:21` |
 | 12 | **Arch doc schema/API drift** | Still cites `phone_e164` (now hash/encrypted/masked), 11 tables (now 11+3=14), `upsert_session` (now 4-kind union), omits `/auth/logout`, `/templates/from-session/:sessionId`, `/sessions/:id/healthkit-exported`, `/sessions/:id/undo-merge`, `/analytics/events`, `/health`, `category=`, `90d` trend alias, and abbreviates backoff `2→4→8→60s`. | `PROJECT.md §3, §6` |
-| 13 | **`userInterfaceStyle` vs `ThemeProvider`** | `app.config.ts:9` sets `'automatic'` while `ThemeProvider.tsx:14` hardcodes `useState<ThemeMode>('dark')`. | `apps/mobile/app.config.ts:9`, `ThemeProvider.tsx:14` |
+| 13 | **`userInterfaceStyle` vs `ThemeProvider`** | `app.config.ts:81` sets `'automatic'`, whereas `ThemeProvider.tsx` defaults to `initialMode = 'dark'`, hydrates/persists `ui_theme_mode` in SQLite `sync_kv`, and syncs with `user.themeMode` (does not follow OS appearance scheme). | `apps/mobile/app.config.ts:81`, `apps/mobile/src/theme/ThemeProvider.tsx` |
 | 14 | **Unused `turbo`** | `README.md:5` and `docs/PRD.md:4` now reflect M1–M7 completion (`today.tsx:39` and `train.tsx:25` are live React code); `turbo` remains unused in scripts due to shebang-less pnpm. | Informational |
 | 15 | **`cardio_milestone` vs 7-enum (`F-51`)** | `SCIENCE_ALGORITHMS.md:169` says `cardio_ef / cardio_milestone`; locked enum is `e1rm`, `max_weight`, `session_volume`, `cardio_5k`, `cardio_10k`, `cardio_half`, `cardio_ef`. | `PROJECT.md §3 #11` |
 | 16 | **Apple `PrivacyInfo.xcprivacy` keys (`F-65`)** | `ARCHITECTURE_AND_SCHEMA.md:376` lists non-existent `SQLite` key; real Apple Required Reason API categories are `NSPrivacyAccessedAPICategoryUserDefaults`, `NSPrivacyAccessedAPICategoryFileTimestamp`, plus standard RN/Expo `DiskSpace` and `SystemBootTime`. **RESOLVED (M7)**: `ios.entitlements` (`app.config.ts:87`), `ITSAppUsesNonExemptEncryption: false` (`app.config.ts:92`), `NSPhotoLibraryAddUsageDescription` (`app.config.ts:98`), and `apps/mobile/PrivacyInfo.xcprivacy` are all present and passing `[F-65]`. | Real Apple spec |
@@ -252,8 +252,8 @@ Because the CI/development environment is Linux (`no macOS / Xcode / iOS Simulat
   - `@forgestride/shared-types`: **`25/25`** (`2/2` files)
   - `@forgestride/science-engine`: **`76/76`** (`8/8` files)
   - `@forgestride/mobile`: **`184/184`** (`16/16` files)
-  - `@forgestride/api`: **`79/79`** (`13/13` files, real PG16)
-  - **Total**: **`364/364` workspace tests (`39/39` files) + `192/192` live E2E = `556/556` PASS**.
+  - `@forgestride/api`: **`80/80`** (`13/13` files, real PG16)
+  - **Total**: **`365/365` workspace tests (`39/39` files) + `192/192` live E2E = `557/557` PASS**.
 - **Per-file live E2E results (M8 Phase 1)**: `t1-auth-profile-entitlements` (`10/10`), `t1-cardio-parsers-dedup` (`8/8`), `t1-exercises-templates` (`24/24`), `t1-mobile-poster-body-compliance` (`10/10`), `t1-science-insights` (`22/22`), `t1-strength-sync-sessions` (`25/25`), `t2-api-security-mobile-boundaries` (`12/12`), `t2-parsers-seed-boundaries` (`17/17`), `t2-science-boundaries` (`48/48`), `t3-cross-feature-matrix` (`8/8`), `t4-golden-athletes` (`3/3`), `t4-offline-and-dedup` (`2/2`), `t4-progression-body-gdpr` (`3/3`).
 - **Live issues uncovered & fixed at root cause in M8**:
   - `apps/api/src/routes/sessions.ts`: `POST /v1/sessions/:id/healthkit-exported` now verifies session ownership (`404` first), enforces `user.healthkitWriteEnabled` (`403 HEALTHKIT_WRITE_DISABLED`), and uses `COALESCE("healthkit_exported_at", ...)` for empty-body idempotency (explicit `exportedAt` updates still supported). Regression test added in `apps/api/src/__tests__/m4-sync-sessions-dedup.test.ts`.

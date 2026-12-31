@@ -118,13 +118,27 @@ describe('Tier 1 — Auth, Profile, Onboarding & Entitlements (F-01..F-06, F-62,
     expect(claims.sub).toBe(authData.user.id);
     expect(claims.tier).toBe('founding_free');
 
-    // Tampered JWT signature must return 401 with standard error envelope
+    // Tampered JWT signature (flip sig[0], which always modifies 6 real signature bits) must return 401
     const jwtParts = authData.accessToken.split('.');
     const sig = jwtParts[2]!;
-    const flippedLastChar = sig.endsWith('A') ? 'B' : 'A';
-    const tamperedSigJwt = `${jwtParts[0]}.${jwtParts[1]}.${sig.slice(0, -1)}${flippedLastChar}`;
+    const flippedFirstChar = sig[0] === 'A' ? 'B' : 'A';
+    const tamperedSigJwt = `${jwtParts[0]}.${jwtParts[1]}.${flippedFirstChar}${sig.slice(1)}`;
     const tamperedRes = await apiRequest('GET', '/v1/users/me', { token: tamperedSigJwt });
     expectErrorEnvelope(tamperedRes, 401, 'GET /v1/users/me with tampered JWT signature');
+
+    // Non-canonical trailing padding bit in 43rd HS256 base64url char (same decoded 32 bytes) must return 401
+    const base64UrlAlphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const lastIdx = base64UrlAlphabet.indexOf(sig[42]!);
+    expect(lastIdx).toBeGreaterThanOrEqual(0);
+    expect(lastIdx % 4).toBe(0);
+    const nonCanonicalSigJwt = `${jwtParts[0]}.${jwtParts[1]}.${sig.slice(0, -1)}${base64UrlAlphabet[lastIdx ^ 1]!}`;
+    const nonCanonicalMeRes = await apiRequest('GET', '/v1/users/me', { token: nonCanonicalSigJwt });
+    expectErrorEnvelope(nonCanonicalMeRes, 401, 'GET /v1/users/me with non-canonical JWT signature');
+    const nonCanonicalLogoutRes = await apiRequest('POST', '/v1/auth/logout', {
+      token: nonCanonicalSigJwt,
+      body: { refreshToken: authData.refreshToken },
+    });
+    expectErrorEnvelope(nonCanonicalLogoutRes, 401, 'POST /v1/auth/logout with non-canonical JWT signature');
 
     // Tampered JWT payload claim with UNCHANGED original signature must also return 401
     const forgedPayload = { ...decodeJwtPayload(authData.accessToken), tier: 'pro' };

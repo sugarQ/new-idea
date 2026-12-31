@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Prisma } from '@prisma/client';
@@ -13,6 +13,7 @@ import {
   decryptPhone,
   encryptPhone,
   sha256Hex,
+  signAccessToken,
   verifyAccessToken,
   verifyAccessTokenForLogout,
 } from '../lib/crypto';
@@ -1304,5 +1305,142 @@ describe('Iteration 2 Regression Suite — Security, Hygiene, Overflow, Concurre
     } finally {
       await new Promise<void>((resolve) => jwksServer.close(() => resolve()));
     }
+  });
+
+  it('JWT-CANONICAL-01: enforces canonical unpadded base64url across header, payload, and HS256 signature on verifyAccessToken, verifyAccessTokenForLogout, GET /v1/users/me, and POST /v1/auth/logout', async () => {
+    const base64Url = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const userId = '00000000-0000-4000-8000-000000000001';
+    const signHs256Raw = (headerB64: string, payloadB64: string): string => {
+      const sigB64 = createHmac('sha256', env.jwtSecretBytes)
+        .update(`${headerB64}.${payloadB64}`, 'utf8')
+        .digest('base64url');
+      return `${headerB64}.${payloadB64}.${sigB64}`;
+    };
+
+    const mutateTrailingPadBit = (segment: string, bitXor: number): string => {
+      const lastChar = segment[segment.length - 1]!;
+      const idx = base64Url.indexOf(lastChar);
+      expect(idx).toBeGreaterThanOrEqual(0);
+      return `${segment.slice(0, -1)}${base64Url[idx ^ bitXor]!}`;
+    };
+
+    // Valid token passes both verifiers
+    const validToken = await signAccessToken({ id: userId, membershipTier: 'founding_free' }, env);
+    await expect(verifyAccessToken(validToken, env)).resolves.toEqual({
+      sub: userId,
+      tier: 'founding_free',
+    });
+    await expect(verifyAccessTokenForLogout(validToken, env)).resolves.toEqual({
+      payload: { sub: userId, tier: 'founding_free' },
+      expired: false,
+    });
+
+    const [validHeader, validPayload, validSig] = validToken.split('.');
+    expect(validSig).toHaveLength(43);
+    const sigLastIdx = base64Url.indexOf(validSig![42]!);
+    expect(sigLastIdx % 4).toBe(0);
+
+    // Deterministically flip the 2 unused trailing padding bits on sig[42] (same decoded 32 bytes)
+    for (const mask of [1, 2, 3]) {
+      const nonCanonicalSig = `${validSig!.slice(0, -1)}${base64Url[sigLastIdx ^ mask]!}`;
+      expect(Buffer.from(nonCanonicalSig, 'base64url').equals(Buffer.from(validSig!, 'base64url'))).toBe(true);
+      const mutated = `${validHeader}.${validPayload}.${nonCanonicalSig}`;
+      await expect(verifyAccessToken(mutated, env)).rejects.toThrow(/non-canonical/i);
+      await expect(verifyAccessTokenForLogout(mutated, env)).rejects.toThrow(/non-canonical/i);
+    }
+
+    // Non-canonical trailing padding bits in header and payload (len % 4 === 2 and len % 4 === 3), re-signed validly
+    const nowSec = Math.floor(Date.now() / 1000);
+    const baseClaims = {
+      sub: userId,
+      tier: 'founding_free',
+      iss: env.jwtIssuer,
+      aud: env.jwtAudience,
+      iat: nowSec,
+      exp: nowSec + 900,
+    };
+
+    const headerLen3 = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT', x: '1' })).toString('base64url');
+    expect(headerLen3.length % 4).toBe(3);
+    const headerLen2 = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT', x: '123' })).toString('base64url');
+    expect(headerLen2.length % 4).toBe(2);
+    const validClaimsB64 = Buffer.from(JSON.stringify(baseClaims)).toString('base64url');
+
+    for (const [hdr, xorMask] of [
+      [headerLen3, 1],
+      [headerLen2, 8],
+    ] as const) {
+      const mutatedHdr = mutateTrailingPadBit(hdr, xorMask);
+      expect(Buffer.from(mutatedHdr, 'base64url').equals(Buffer.from(hdr, 'base64url'))).toBe(true);
+      const tok = signHs256Raw(mutatedHdr, validClaimsB64);
+      await expect(verifyAccessToken(tok, env)).rejects.toThrow(/non-canonical/i);
+      await expect(verifyAccessTokenForLogout(tok, env)).rejects.toThrow(/non-canonical/i);
+    }
+
+    const headerCanon = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+    let payloadLen2 = '';
+    let payloadLen3 = '';
+    for (const pad of ['', 'a', 'aa', 'aaa']) {
+      const candidate = Buffer.from(JSON.stringify({ ...baseClaims, x: pad })).toString('base64url');
+      if (candidate.length % 4 === 2 && !payloadLen2) payloadLen2 = candidate;
+      if (candidate.length % 4 === 3 && !payloadLen3) payloadLen3 = candidate;
+    }
+    expect(payloadLen2.length % 4).toBe(2);
+    expect(payloadLen3.length % 4).toBe(3);
+    for (const [pld, xorMask] of [
+      [payloadLen2, 1],
+      [payloadLen3, 2],
+    ] as const) {
+      const mutatedPld = mutateTrailingPadBit(pld, xorMask);
+      expect(Buffer.from(mutatedPld, 'base64url').equals(Buffer.from(pld, 'base64url'))).toBe(true);
+      const tok = signHs256Raw(headerCanon, mutatedPld);
+      await expect(verifyAccessToken(tok, env)).rejects.toThrow(/non-canonical/i);
+      await expect(verifyAccessTokenForLogout(tok, env)).rejects.toThrow(/non-canonical/i);
+    }
+
+    // Reject '=' padding, wrong segment counts, and wrong-length signatures
+    const malformedTokens = [
+      `${validHeader}=.${validPayload}.${validSig}`,
+      `${validHeader}.${validPayload}=.${validSig}`,
+      `${validHeader}.${validPayload}.${validSig}=`,
+      `${validHeader}.${validPayload}`,
+      `${validHeader}.${validPayload}.${validSig}.extra`,
+      `${validHeader}.${validPayload}.${validSig!.slice(0, 42)}`,
+      `${validHeader}.${validPayload}.${validSig}A`,
+      '..',
+    ];
+    for (const badToken of malformedTokens) {
+      await expect(verifyAccessToken(badToken, env)).rejects.toThrow();
+      await expect(verifyAccessTokenForLogout(badToken, env)).rejects.toThrow();
+    }
+
+    // HTTP integration: GET /v1/users/me and POST /v1/auth/logout reject idx ^ 1/2/3 with 401 without revoking refresh token
+    const { auth } = await loginViaSms(harness);
+    const httpParts = auth.accessToken.split('.');
+    const httpSig = httpParts[2]!;
+    const httpLastIdx = base64Url.indexOf(httpSig[42]!);
+    expect(httpLastIdx % 4).toBe(0);
+
+    for (const mask of [1, 2, 3]) {
+      const mutatedJwt = `${httpParts[0]}.${httpParts[1]}.${httpSig.slice(0, -1)}${base64Url[httpLastIdx ^ mask]!}`;
+      const meRes = await app.request('/v1/users/me', {
+        method: 'GET',
+        headers: authHeader(mutatedJwt),
+      });
+      expect(meRes.status).toBe(401);
+
+      const logoutRes = await app.request('/v1/auth/logout', {
+        method: 'POST',
+        headers: jsonHeaders(mutatedJwt),
+        body: JSON.stringify({ refreshToken: auth.refreshToken }),
+      });
+      expect(logoutRes.status).toBe(401);
+    }
+
+    const okMeRes = await app.request('/v1/users/me', {
+      method: 'GET',
+      headers: authHeader(auth.accessToken),
+    });
+    expect(okMeRes.status).toBe(200);
   });
 });

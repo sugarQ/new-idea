@@ -14,9 +14,10 @@ export type ClientIpResolver = (c: Context<AppEnvContext>) => string;
  * no valid IP addresses.
  *
  * M7 Caddyfile requirement: deploy Caddy as the single trusted edge proxy so
- * it appends/sets the peer IP in `X-Forwarded-For` and strips or overwrites
- * any client-supplied `X-Real-IP` (e.g. `header_up -X-Real-IP` or
- * `header_up X-Real-IP {remote_host}`).
+ * it overwrites both `X-Forwarded-For` and `X-Real-IP` with `{remote_host}`
+ * (`header_up X-Real-IP {remote_host}` and `header_up X-Forwarded-For {remote_host}`).
+ * Do NOT add `header_up -X-Real-IP` in Caddy 2 — `delete` executes after `set`
+ * and would erase `X-Real-IP` completely.
  */
 const IPV4_MAPPED_RE = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/;
 

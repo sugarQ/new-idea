@@ -20,6 +20,39 @@ const PHONE_ENC_VERSION = 'v1';
 const PHONE_ENC_AAD = Buffer.from('forgestride:phone:v1', 'utf8');
 const BEARER_RE = /^Bearer ([A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+)$/;
 const STRICT_BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
+const BASE64URL_SEGMENT_RE = /^[A-Za-z0-9_-]+$/;
+const BASE64URL_PAD4_LAST_RE = /[AQgw]$/;
+const BASE64URL_PAD2_LAST_RE = /[AEIMQUYcgkosw048]$/;
+const HS256_CANONICAL_SIG_RE = /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/;
+
+function assertCanonicalBase64UrlSegment(segment: string, label: string): void {
+  if (!BASE64URL_SEGMENT_RE.test(segment)) {
+    throw new Error(`Invalid base64url JWT ${label}`);
+  }
+  const rem = segment.length % 4;
+  if (rem === 1) {
+    throw new Error(`Invalid base64url length for JWT ${label}`);
+  }
+  if (rem === 2 && !BASE64URL_PAD4_LAST_RE.test(segment)) {
+    throw new Error(`Non-canonical trailing padding bits in JWT ${label}`);
+  }
+  if (rem === 3 && !BASE64URL_PAD2_LAST_RE.test(segment)) {
+    throw new Error(`Non-canonical trailing padding bits in JWT ${label}`);
+  }
+}
+
+function assertCanonicalJwtEncoding(token: string): void {
+  const parts = token.split('.');
+  if (parts.length !== 3) {
+    throw new Error('Malformed JWT segment count');
+  }
+  const [header, payload, signature] = parts;
+  assertCanonicalBase64UrlSegment(header ?? '', 'header');
+  assertCanonicalBase64UrlSegment(payload ?? '', 'payload');
+  if (!HS256_CANONICAL_SIG_RE.test(signature ?? '')) {
+    throw new Error('Non-canonical JWT signature encoding');
+  }
+}
 
 const TWO_DIGIT_COUNTRY_CODES = new Set([
   '20', '27', '30', '31', '32', '33', '34', '36', '39', '40', '41', '43', '44',
@@ -53,6 +86,7 @@ export async function verifyAccessToken(
   token: string,
   env: Pick<AppEnv, 'jwtSecretBytes' | 'jwtIssuer' | 'jwtAudience'>,
 ): Promise<AccessTokenPayload> {
+  assertCanonicalJwtEncoding(token);
   const { payload, protectedHeader } = await jwtVerify(token, env.jwtSecretBytes, {
     algorithms: ['HS256'],
     issuer: env.jwtIssuer,
@@ -84,6 +118,7 @@ export async function verifyAccessTokenForLogout(
   token: string,
   env: Pick<AppEnv, 'jwtSecretBytes' | 'jwtIssuer' | 'jwtAudience'>,
 ): Promise<{ payload: AccessTokenPayload; expired: boolean }> {
+  assertCanonicalJwtEncoding(token);
   try {
     const payload = await verifyAccessToken(token, env);
     return { payload, expired: false };
