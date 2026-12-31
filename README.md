@@ -15,6 +15,22 @@
 - **共享核心**：`packages/science-engine`（纯 TS 算法核 + FIT/GPX 解析 + Vitest 单测）
 - **服务端**：Node.js 22 + Hono + Prisma + PostgreSQL 16（Cloud-First，部署于阿里云/腾讯云国内区）
 
+## 快速开始（W1 已就绪）
+
+```bash
+# 安装全部 Monorepo 依赖（使用 .npmrc node-linker=hoisted）
+pnpm install
+
+# 运行共享类型校验与科学算法单测（含黄金算例 A/B）
+pnpm test
+pnpm typecheck
+
+# 在配备 Xcode 的 Mac + iPhone 真机上启动 Expo dev-client
+cd apps/mobile
+npx expo prebuild --platform ios
+npx expo run:ios --device
+```
+
 ## 文档索引
 - 📄 [PRD.md](./docs/PRD.md) — V1.0 产品需求文档（定位、品牌候选、4-Tab 架构、M1–M6 规格、视觉 Tokens 与 Free/Pro 预留）
 - 🧮 [SCIENCE_ALGORITHMS.md](./docs/SCIENCE_ALGORITHMS.md) — 运动科学算法数学规范（18 肌群权重、e1RM、衰减模型、双轨负荷/ACWR、干扰规则、六边形段位与两组已验算黄金算例）

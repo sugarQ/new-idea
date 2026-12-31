@@ -455,7 +455,7 @@ $$
 - **干扰效应命中**：触发 **`INT_01_LEG_HI_RUN`（danger 红灯）**——距周三高强度下肢课（`quads` 初始疲劳 `78.13 ≥ 60`）仅 18h `< 24h`，且完成了 $\text{HRR} = 0.7761 \ge 0.77$ 的节奏跑。
 - **六边形段位评估（假设近 90 天另有卧推 90kg e1RM、引体 97.5kg e1RM、农夫行走单手 32.5kg、最长跑 14km、周均跑量 185 AU）**：
   - `upper_push`（1.20×BW）= **`70.00`**；`upper_pull`（1.30×BW）= **`65.00`**；`lower_strength`（1.60×BW）= **`64.29`**；`core_functional`（65/75=0.867×BW）= **`59.33`**
-  - `aerobic_speed`（VDOT `41.97`）= **`61.34`**
+  - `aerobic_speed`（VDOT `41.97`）= **`61.35`**（未四舍五入 VDOT=`41.9717`）
   - `aerobic_endurance`（`EF = 1.2860`→`48.25`，最长跑 `59.01`，周均 AU `61.25`）= **`57.64`**
   - $\bar{S}_{\text{str}} = 64.65$，$\bar{S}_{\text{car}} = 59.49$，$G = 5.16 \Rightarrow M_{\text{balance}} = 0.00$
   - **总分 `62.93` → 段位：黄金（Gold）**。

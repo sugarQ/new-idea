@@ -1,0 +1,506 @@
+[
+  {
+    "id": "barbell_bench_press",
+    "nameZh": "杠铃平板卧推",
+    "nameEn": "Barbell Bench Press",
+    "aliases": ["卧推", "平板卧推", "glwt", "bp", "bench press", "flat bench"],
+    "category": "push",
+    "equipment": "barbell",
+    "mechanics": "compound",
+    "isUnilateral": false,
+    "weightMode": "total",
+    "bodyweightFactor": 0,
+    "primaryMuscles": [{ "muscleId": "chest", "weight": 1.0 }],
+    "secondaryMuscles": [
+      { "muscleId": "front_delts", "weight": 0.5 },
+      { "muscleId": "triceps", "weight": 0.4 }
+    ],
+    "defaultRestSec": 150,
+    "radarAxis": "upper_push"
+  },
+  {
+    "id": "incline_db_press",
+    "nameZh": "上斜哑铃卧推",
+    "nameEn": "Incline DB Press",
+    "aliases": ["上斜卧推", "哑铃上斜卧推", "sxylwt", "incline dumbbell press", "incline press"],
+    "category": "push",
+    "equipment": "dumbbell",
+    "mechanics": "compound",
+    "isUnilateral": false,
+    "weightMode": "per_hand",
+    "bodyweightFactor": 0,
+    "primaryMuscles": [{ "muscleId": "chest", "weight": 1.0 }],
+    "secondaryMuscles": [
+      { "muscleId": "front_delts", "weight": 0.5 },
+      { "muscleId": "triceps", "weight": 0.4 }
+    ],
+    "defaultRestSec": 120,
+    "radarAxis": "upper_push",
+    "radarBenchmarkRatio": 1.18
+  },
+  {
+    "id": "overhead_press",
+    "nameZh": "杠铃站姿推举",
+    "nameEn": "Overhead Press",
+    "aliases": ["肩推", "站姿推举", "军事推举", "ohp", "glzztj", "shoulder press"],
+    "category": "push",
+    "equipment": "barbell",
+    "mechanics": "compound",
+    "isUnilateral": false,
+    "weightMode": "total",
+    "bodyweightFactor": 0,
+    "primaryMuscles": [{ "muscleId": "front_delts", "weight": 1.0 }],
+    "secondaryMuscles": [
+      { "muscleId": "triceps", "weight": 0.5 },
+      { "muscleId": "side_delts", "weight": 0.4 },
+      { "muscleId": "abs", "weight": 0.3 }
+    ],
+    "defaultRestSec": 150,
+    "radarAxis": "upper_push",
+    "radarBenchmarkRatio": 1.45
+  },
+  {
+    "id": "weighted_dip",
+    "nameZh": "双杠臂屈伸",
+    "nameEn": "Chest Dip",
+    "aliases": ["臂屈伸", "负重双杠", "sgbqs", "dips", "weighted dip"],
+    "category": "push",
+    "equipment": "bodyweight",
+    "mechanics": "compound",
+    "isUnilateral": false,
+    "weightMode": "bodyweight_added",
+    "bodyweightFactor": 0.95,
+    "primaryMuscles": [
+      { "muscleId": "chest", "weight": 1.0 },
+      { "muscleId": "triceps", "weight": 1.0 }
+    ],
+    "secondaryMuscles": [{ "muscleId": "front_delts", "weight": 0.5 }],
+    "defaultRestSec": 120,
+    "radarAxis": "upper_push",
+    "radarBenchmarkRatio": 0.9
+  },
+  {
+    "id": "push_up",
+    "nameZh": "俯卧撑",
+    "nameEn": "Push-up",
+    "aliases": ["fwc", "pushup", "standard push-up"],
+    "category": "push",
+    "equipment": "bodyweight",
+    "mechanics": "compound",
+    "isUnilateral": false,
+    "weightMode": "bodyweight",
+    "bodyweightFactor": 0.65,
+    "primaryMuscles": [{ "muscleId": "chest", "weight": 1.0 }],
+    "secondaryMuscles": [
+      { "muscleId": "front_delts", "weight": 0.4 },
+      { "muscleId": "triceps", "weight": 0.4 },
+      { "muscleId": "abs", "weight": 0.3 }
+    ],
+    "defaultRestSec": 90,
+    "radarAxis": null
+  },
+  {
+    "id": "cable_lateral_raise",
+    "nameZh": "绳索侧平举",
+    "nameEn": "Cable Lateral Raise",
+    "aliases": ["侧平举", "sscpj", "lateral raise", "side raise"],
+    "category": "push",
+    "equipment": "cable",
+    "mechanics": "isolation",
+    "isUnilateral": true,
+    "weightMode": "per_hand",
+    "bodyweightFactor": 0,
+    "primaryMuscles": [{ "muscleId": "side_delts", "weight": 1.0 }],
+    "secondaryMuscles": [{ "muscleId": "traps", "weight": 0.3 }],
+    "defaultRestSec": 60,
+    "radarAxis": null
+  },
+  {
+    "id": "triceps_pushdown",
+    "nameZh": "绳索下压",
+    "nameEn": "Triceps Pushdown",
+    "aliases": ["三头下压", "ssxy", "rope pushdown", "cable pushdown"],
+    "category": "push",
+    "equipment": "cable",
+    "mechanics": "isolation",
+    "isUnilateral": false,
+    "weightMode": "total",
+    "bodyweightFactor": 0,
+    "primaryMuscles": [{ "muscleId": "triceps", "weight": 1.0 }],
+    "secondaryMuscles": [{ "muscleId": "forearms", "weight": 0.3 }],
+    "defaultRestSec": 60,
+    "radarAxis": null
+  },
+  {
+    "id": "pull_up",
+    "nameZh": "引体向上",
+    "nameEn": "Pull-up",
+    "aliases": ["引体", "负重引体", "ytxs", "pullup", "weighted pull-up"],
+    "category": "pull",
+    "equipment": "bodyweight",
+    "mechanics": "compound",
+    "isUnilateral": false,
+    "weightMode": "bodyweight_added",
+    "bodyweightFactor": 1.0,
+    "primaryMuscles": [{ "muscleId": "lats", "weight": 1.0 }],
+    "secondaryMuscles": [
+      { "muscleId": "mid_back", "weight": 0.5 },
+      { "muscleId": "biceps", "weight": 0.5 },
+      { "muscleId": "forearms", "weight": 0.3 }
+    ],
+    "defaultRestSec": 150,
+    "radarAxis": "upper_pull"
+  },
+  {
+    "id": "assisted_pull_up",
+    "nameZh": "辅助引体向上",
+    "nameEn": "Assisted Pull-up",
+    "aliases": ["辅助引体", "fzytxs", "machine assisted pullup"],
+    "category": "pull",
+    "equipment": "machine",
+    "mechanics": "compound",
+    "isUnilateral": false,
+    "weightMode": "assisted",
+    "bodyweightFactor": 1.0,
+    "primaryMuscles": [{ "muscleId": "lats", "weight": 1.0 }],
+    "secondaryMuscles": [
+      { "muscleId": "mid_back", "weight": 0.5 },
+      { "muscleId": "biceps", "weight": 0.5 },
+      { "muscleId": "forearms", "weight": 0.3 }
+    ],
+    "defaultRestSec": 120,
+    "radarAxis": "upper_pull"
+  },
+  {
+    "id": "barbell_row",
+    "nameZh": "俯身杠铃划船",
+    "nameEn": "Barbell Bent-Over Row",
+    "aliases": ["杠铃划船", "划船", "fsglhc", "bb row", "barbell row"],
+    "category": "pull",
+    "equipment": "barbell",
+    "mechanics": "compound",
+    "isUnilateral": false,
+    "weightMode": "total",
+    "bodyweightFactor": 0,
+    "primaryMuscles": [{ "muscleId": "mid_back", "weight": 1.0 }],
+    "secondaryMuscles": [
+      { "muscleId": "lats", "weight": 0.5 },
+      { "muscleId": "rear_delts", "weight": 0.4 },
+      { "muscleId": "biceps", "weight": 0.4 },
+      { "muscleId": "forearms", "weight": 0.3 }
+    ],
+    "defaultRestSec": 120,
+    "radarAxis": "upper_pull",
+    "radarBenchmarkRatio": 1.15
+  },
+  {
+    "id": "lat_pulldown",
+    "nameZh": "高位下拉",
+    "nameEn": "Lat Pulldown",
+    "aliases": ["下拉", "gwxl", "cable pulldown"],
+    "category": "pull",
+    "equipment": "cable",
+    "mechanics": "compound",
+    "isUnilateral": false,
+    "weightMode": "total",
+    "bodyweightFactor": 0,
+    "primaryMuscles": [{ "muscleId": "lats", "weight": 1.0 }],
+    "secondaryMuscles": [
+      { "muscleId": "mid_back", "weight": 0.5 },
+      { "muscleId": "biceps", "weight": 0.4 },
+      { "muscleId": "forearms", "weight": 0.3 }
+    ],
+    "defaultRestSec": 90,
+    "radarAxis": null
+  },
+  {
+    "id": "face_pull",
+    "nameZh": "绳索面拉",
+    "nameEn": "Face Pull",
+    "aliases": ["面拉", "ssml", "rope face pull"],
+    "category": "pull",
+    "equipment": "cable",
+    "mechanics": "isolation",
+    "isUnilateral": false,
+    "weightMode": "total",
+    "bodyweightFactor": 0,
+    "primaryMuscles": [{ "muscleId": "rear_delts", "weight": 1.0 }],
+    "secondaryMuscles": [
+      { "muscleId": "mid_back", "weight": 0.5 },
+      { "muscleId": "traps", "weight": 0.4 }
+    ],
+    "defaultRestSec": 60,
+    "radarAxis": null
+  },
+  {
+    "id": "db_curl",
+    "nameZh": "哑铃弯举",
+    "nameEn": "Dumbbell Biceps Curl",
+    "aliases": ["二头弯举", "ylwj", "bicep curl", "dumbbell curl"],
+    "category": "pull",
+    "equipment": "dumbbell",
+    "mechanics": "isolation",
+    "isUnilateral": true,
+    "weightMode": "per_hand",
+    "bodyweightFactor": 0,
+    "primaryMuscles": [{ "muscleId": "biceps", "weight": 1.0 }],
+    "secondaryMuscles": [{ "muscleId": "forearms", "weight": 0.3 }],
+    "defaultRestSec": 60,
+    "radarAxis": null
+  },
+  {
+    "id": "barbell_back_squat",
+    "nameZh": "杠铃深蹲",
+    "nameEn": "Barbell Back Squat",
+    "aliases": ["深蹲", "颈后深蹲", "gldd", "sd", "squat", "back squat"],
+    "category": "lower",
+    "equipment": "barbell",
+    "mechanics": "compound",
+    "isUnilateral": false,
+    "weightMode": "total",
+    "bodyweightFactor": 0,
+    "primaryMuscles": [{ "muscleId": "quads", "weight": 1.0 }],
+    "secondaryMuscles": [
+      { "muscleId": "glutes", "weight": 0.5 },
+      { "muscleId": "adductors", "weight": 0.4 },
+      { "muscleId": "hamstrings", "weight": 0.3 },
+      { "muscleId": "abs", "weight": 0.3 }
+    ],
+    "defaultRestSec": 180,
+    "radarAxis": "lower_strength"
+  },
+  {
+    "id": "barbell_deadlift",
+    "nameZh": "传统杠铃硬拉",
+    "nameEn": "Conventional Deadlift",
+    "aliases": ["硬拉", "常规硬拉", "ctglyl", "dl", "deadlift"],
+    "category": "lower",
+    "equipment": "barbell",
+    "mechanics": "compound",
+    "isUnilateral": false,
+    "weightMode": "total",
+    "bodyweightFactor": 0,
+    "primaryMuscles": [
+      { "muscleId": "hamstrings", "weight": 1.0 },
+      { "muscleId": "glutes", "weight": 1.0 }
+    ],
+    "secondaryMuscles": [
+      { "muscleId": "mid_back", "weight": 0.5 },
+      { "muscleId": "quads", "weight": 0.4 },
+      { "muscleId": "traps", "weight": 0.4 },
+      { "muscleId": "forearms", "weight": 0.4 }
+    ],
+    "defaultRestSec": 180,
+    "radarAxis": "lower_strength",
+    "radarBenchmarkRatio": 0.85
+  },
+  {
+    "id": "barbell_rdl",
+    "nameZh": "罗马尼亚硬拉",
+    "nameEn": "Romanian Deadlift",
+    "aliases": ["直腿硬拉", "lmnyyl", "rdl"],
+    "category": "lower",
+    "equipment": "barbell",
+    "mechanics": "compound",
+    "isUnilateral": false,
+    "weightMode": "total",
+    "bodyweightFactor": 0,
+    "primaryMuscles": [
+      { "muscleId": "hamstrings", "weight": 1.0 },
+      { "muscleId": "glutes", "weight": 1.0 }
+    ],
+    "secondaryMuscles": [
+      { "muscleId": "mid_back", "weight": 0.3 },
+      { "muscleId": "forearms", "weight": 0.4 },
+      { "muscleId": "traps", "weight": 0.3 }
+    ],
+    "defaultRestSec": 150,
+    "radarAxis": "lower_strength",
+    "radarBenchmarkRatio": 1.15
+  },
+  {
+    "id": "leg_press",
+    "nameZh": "倒蹬机腿举",
+    "nameEn": "Leg Press",
+    "aliases": ["倒蹬", "腿举", "ddjtj", "45 degree leg press"],
+    "category": "lower",
+    "equipment": "machine",
+    "mechanics": "compound",
+    "isUnilateral": false,
+    "weightMode": "total",
+    "bodyweightFactor": 0,
+    "primaryMuscles": [{ "muscleId": "quads", "weight": 1.0 }],
+    "secondaryMuscles": [
+      { "muscleId": "glutes", "weight": 0.5 },
+      { "muscleId": "adductors", "weight": 0.3 }
+    ],
+    "defaultRestSec": 120,
+    "radarAxis": null,
+    "radarBenchmarkRatio": 0.55
+  },
+  {
+    "id": "bulgarian_split_squat",
+    "nameZh": "保加利亚分腿蹲",
+    "nameEn": "Bulgarian Split Squat",
+    "aliases": ["分腿蹲", "bjlyftd", "bss", "split squat"],
+    "category": "lower",
+    "equipment": "dumbbell",
+    "mechanics": "compound",
+    "isUnilateral": true,
+    "weightMode": "per_hand",
+    "bodyweightFactor": 0,
+    "primaryMuscles": [{ "muscleId": "quads", "weight": 1.0 }],
+    "secondaryMuscles": [
+      { "muscleId": "glutes", "weight": 0.5 },
+      { "muscleId": "hamstrings", "weight": 0.4 },
+      { "muscleId": "adductors", "weight": 0.3 }
+    ],
+    "defaultRestSec": 120,
+    "radarAxis": null
+  },
+  {
+    "id": "standing_calf_raise",
+    "nameZh": "站姿提踵",
+    "nameEn": "Standing Calf Raise",
+    "aliases": ["提踵", "小腿", "zztz", "calf raise"],
+    "category": "lower",
+    "equipment": "machine",
+    "mechanics": "isolation",
+    "isUnilateral": false,
+    "weightMode": "total",
+    "bodyweightFactor": 0,
+    "primaryMuscles": [{ "muscleId": "calves", "weight": 1.0 }],
+    "secondaryMuscles": [{ "muscleId": "tibialis", "weight": 0.3 }],
+    "defaultRestSec": 60,
+    "radarAxis": null
+  },
+  {
+    "id": "tibialis_raise",
+    "nameZh": "胫骨前肌抬举",
+    "nameEn": "Tibialis Raise",
+    "aliases": ["勾脚尖", "胫骨前肌", "jgqjtj", "tib raise"],
+    "category": "lower",
+    "equipment": "bodyweight",
+    "mechanics": "isolation",
+    "isUnilateral": false,
+    "weightMode": "bodyweight_added",
+    "bodyweightFactor": 0.2,
+    "primaryMuscles": [{ "muscleId": "tibialis", "weight": 1.0 }],
+    "secondaryMuscles": [{ "muscleId": "calves", "weight": 0.3 }],
+    "defaultRestSec": 60,
+    "radarAxis": null
+  },
+  {
+    "id": "hanging_leg_raise",
+    "nameZh": "悬垂举腿",
+    "nameEn": "Hanging Leg Raise",
+    "aliases": ["举腿", "练腹", "xcjt", "hlr", "leg raise"],
+    "category": "core",
+    "equipment": "bodyweight",
+    "mechanics": "compound",
+    "isUnilateral": false,
+    "weightMode": "bodyweight",
+    "bodyweightFactor": 0.35,
+    "primaryMuscles": [{ "muscleId": "abs", "weight": 1.0 }],
+    "secondaryMuscles": [
+      { "muscleId": "obliques", "weight": 0.4 },
+      { "muscleId": "forearms", "weight": 0.3 }
+    ],
+    "defaultRestSec": 60,
+    "radarAxis": "core_functional",
+    "radarBenchmarkRatio": 1.35
+  },
+  {
+    "id": "farmers_carry",
+    "nameZh": "农夫行走",
+    "nameEn": "Farmer's Carry",
+    "aliases": ["农夫走", "nfxz", "hyrox carry", "farmers walk"],
+    "category": "functional",
+    "equipment": "dumbbell",
+    "mechanics": "compound",
+    "isUnilateral": false,
+    "weightMode": "per_hand",
+    "bodyweightFactor": 0,
+    "primaryMuscles": [
+      { "muscleId": "forearms", "weight": 1.0 },
+      { "muscleId": "traps", "weight": 1.0 }
+    ],
+    "secondaryMuscles": [
+      { "muscleId": "abs", "weight": 0.5 },
+      { "muscleId": "obliques", "weight": 0.5 },
+      { "muscleId": "glutes", "weight": 0.4 },
+      { "muscleId": "calves", "weight": 0.3 }
+    ],
+    "defaultRestSec": 120,
+    "radarAxis": "core_functional"
+  },
+  {
+    "id": "sled_push",
+    "nameZh": "雪橇推（HYROX）",
+    "nameEn": "Sled Push",
+    "aliases": ["推雪橇", "xqt", "hyrox sled push"],
+    "category": "functional",
+    "equipment": "machine",
+    "mechanics": "compound",
+    "isUnilateral": false,
+    "weightMode": "total",
+    "bodyweightFactor": 0,
+    "primaryMuscles": [{ "muscleId": "quads", "weight": 1.0 }],
+    "secondaryMuscles": [
+      { "muscleId": "glutes", "weight": 0.5 },
+      { "muscleId": "calves", "weight": 0.5 },
+      { "muscleId": "abs", "weight": 0.4 },
+      { "muscleId": "front_delts", "weight": 0.3 }
+    ],
+    "defaultRestSec": 150,
+    "radarAxis": "core_functional",
+    "radarBenchmarkRatio": 0.55
+  },
+  {
+    "id": "sled_pull",
+    "nameZh": "雪橇拉（HYROX）",
+    "nameEn": "Sled Pull",
+    "aliases": ["拉雪橇", "xql", "hyrox sled pull"],
+    "category": "functional",
+    "equipment": "machine",
+    "mechanics": "compound",
+    "isUnilateral": false,
+    "weightMode": "total",
+    "bodyweightFactor": 0,
+    "primaryMuscles": [
+      { "muscleId": "mid_back", "weight": 1.0 },
+      { "muscleId": "hamstrings", "weight": 1.0 }
+    ],
+    "secondaryMuscles": [
+      { "muscleId": "lats", "weight": 0.5 },
+      { "muscleId": "glutes", "weight": 0.5 },
+      { "muscleId": "biceps", "weight": 0.4 },
+      { "muscleId": "forearms", "weight": 0.5 }
+    ],
+    "defaultRestSec": 150,
+    "radarAxis": "core_functional",
+    "radarBenchmarkRatio": 0.7
+  },
+  {
+    "id": "wall_ball",
+    "nameZh": "药球砸墙（HYROX）",
+    "nameEn": "Wall Ball",
+    "aliases": ["墙球", "药球深蹲抛", "yqzq", "hyrox wall ball"],
+    "category": "functional",
+    "equipment": "kettlebell",
+    "mechanics": "compound",
+    "isUnilateral": false,
+    "weightMode": "total",
+    "bodyweightFactor": 0,
+    "primaryMuscles": [{ "muscleId": "quads", "weight": 1.0 }],
+    "secondaryMuscles": [
+      { "muscleId": "glutes", "weight": 0.5 },
+      { "muscleId": "front_delts", "weight": 0.5 },
+      { "muscleId": "abs", "weight": 0.4 },
+      { "muscleId": "triceps", "weight": 0.3 }
+    ],
+    "defaultRestSec": 120,
+    "radarAxis": "core_functional",
+    "radarBenchmarkRatio": 1.25
+  }
+]
